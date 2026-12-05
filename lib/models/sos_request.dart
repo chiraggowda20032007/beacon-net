@@ -20,17 +20,12 @@ class SosRequest {
     required this.requestId,
     required this.patientId,
     required this.patientName,
-    required this.age,
-    required this.gender,
-    required this.phoneNumber,
     required this.bloodGroup,
     required this.allergies,
     required this.conditions,
     required this.emergencyContact,
     required this.latitude,
     required this.longitude,
-    required this.locationAvailable,
-    required this.emergencyType,
     required this.message,
     required this.status,
     required this.createdAt,
@@ -41,17 +36,12 @@ class SosRequest {
   final String requestId;
   final String patientId;
   final String patientName;
-  final int age;
-  final String gender;
-  final String phoneNumber;
   final String bloodGroup;
   final List<String> allergies;
   final List<String> conditions;
   final Map<String, dynamic> emergencyContact;
   final double latitude;
   final double longitude;
-  final bool locationAvailable;
-  final String emergencyType;
   final String message;
   final SosStatus status;
   final DateTime? createdAt;
@@ -80,19 +70,12 @@ class SosRequest {
       requestId: requestId,
       patientId: _requiredString(packet, 'patientId'),
       patientName: _requiredString(packet, 'patientName'),
-      age: (packet['age'] as num?)?.toInt() ?? 0,
-      gender: _optionalString(packet['gender']),
-      phoneNumber: _optionalString(packet['phoneNumber']),
       bloodGroup: _optionalString(packet['bloodGroup']),
       allergies: _stringList(packet['allergies']),
       conditions: _stringList(packet['conditions']),
       emergencyContact: _contactMap(packet['emergencyContact']),
       latitude: latitude,
       longitude: longitude,
-      locationAvailable:
-          packet['locationAvailable'] as bool? ??
-          (latitude != 0 || longitude != 0),
-      emergencyType: _optionalString(packet['emergencyType']),
       message: _optionalString(packet['message']),
       status: SosStatus.pending,
       createdAt: null,
@@ -114,20 +97,12 @@ class SosRequest {
       requestId: snapshot.id,
       patientId: _optionalString(data['patientId']),
       patientName: _optionalString(data['patientName']),
-      age: (data['age'] as num?)?.toInt() ?? 0,
-      gender: _optionalString(data['gender']),
-      phoneNumber: _optionalString(data['phoneNumber']),
       bloodGroup: _optionalString(data['bloodGroup']),
       allergies: _stringList(data['allergies']),
       conditions: _stringList(data['conditions']),
       emergencyContact: _contactMap(data['emergencyContact']),
       latitude: _numberOrZero(data['latitude']),
       longitude: _numberOrZero(data['longitude']),
-      locationAvailable:
-          data['locationAvailable'] as bool? ??
-          (_numberOrZero(data['latitude']) != 0 ||
-              _numberOrZero(data['longitude']) != 0),
-      emergencyType: _optionalString(data['emergencyType']),
       message: _optionalString(data['message']),
       status: SosStatus.fromValue(data['status']),
       createdAt: _dateTime(data['createdAt']),
@@ -146,17 +121,12 @@ class SosRequest {
       'requestId': requestId,
       'patientId': patientId,
       'patientName': patientName,
-      'age': age,
-      'gender': gender,
-      'phoneNumber': phoneNumber,
       'bloodGroup': bloodGroup,
       'allergies': allergies,
       'conditions': conditions,
       'emergencyContact': emergencyContact,
       'latitude': latitude,
       'longitude': longitude,
-      'locationAvailable': locationAvailable,
-      'emergencyType': emergencyType,
       'message': message,
       'status': status.name,
       'createdAt': createdAt == null
