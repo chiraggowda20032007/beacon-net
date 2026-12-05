@@ -37,7 +37,7 @@ h2 { font-size: clamp(1.45rem, 2.2vw, 1.9rem); }
 .panel-heading .eyebrow { margin-bottom: 6px; font-size: 11px; }
 .request-total, .map-location { color: var(--muted); font-size: 16px; font-weight: 650; }
 .table-scroll { overflow-x: auto; }
-.requests-table { width: 100%; min-width: 980px; border-collapse: collapse; table-layout: fixed; text-align: left; }
+.requests-table { width: 100%; min-width: 1200px; border-collapse: collapse; table-layout: fixed; text-align: left; }
 .requests-table th, .requests-table td { border-top: 1px solid var(--line); padding: 16px 14px; }
 .requests-table th { background: var(--surface-raised); color: #d5e0e6; font-size: clamp(.9rem, 1.2vw, 1.08rem); font-weight: 750; }
 .requests-table td { color: #edf3f6; font-size: clamp(.96rem, 1.25vw, 1.14rem); line-height: 1.25; }
@@ -45,14 +45,17 @@ h2 { font-size: clamp(1.45rem, 2.2vw, 1.9rem); }
 @keyframes new-request-flash { 0%, 100% { background: #192630; } 50% { background: #604a22; } }
 @media (prefers-reduced-motion: reduce) { .request-row-new td { animation: none; outline: 2px solid #e6b84f; outline-offset: -2px; } }
 .requests-table th:first-child, .requests-table td:first-child { padding-left: 22px; }
-.requests-table th:nth-child(1) { width: 16%; }
-.requests-table th:nth-child(2) { width: 22%; }
-.requests-table th:nth-child(3) { width: 12%; }
-.requests-table th:nth-child(4) { width: 15%; }
-.requests-table th:nth-child(5) { width: 12%; }
-.requests-table th:nth-child(6) { width: 13%; }
+.requests-table th:nth-child(1) { width: 13%; }
+.requests-table th:nth-child(2) { width: 19%; }
+.requests-table th:nth-child(3) { width: 9%; }
+.requests-table th:nth-child(4) { width: 19%; }
+.requests-table th:nth-child(5) { width: 11%; }
+.requests-table th:nth-child(6) { width: 9%; }
 .requests-table th:nth-child(7) { width: 10%; }
+.requests-table th:nth-child(8) { width: 10%; }
 .patient-cell { font-weight: 750; }
+.location-cell { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.map-link { display: block; width: fit-content; margin-top: 5px; color: var(--teal); font-size: .86rem; font-weight: 700; }
 .status-badge { display: inline-flex; min-width: 112px; justify-content: center; border-radius: 6px; padding: 7px 9px; font-size: .88rem; font-weight: 750; text-transform: capitalize; }
 .status-new { background: #542a2c; color: #ffb9b8; }
 .status-acknowledged { background: #59401f; color: #ffd18c; }
@@ -71,8 +74,9 @@ h2 { font-size: clamp(1.45rem, 2.2vw, 1.9rem); }
 .sos-map-pin-acknowledged { background: #df8b22; }
 .sos-map-pin-resolved { background: #239b68; }
 .map-panel .panel-heading { border-bottom: 1px solid var(--line); }
-.map-frame { height: clamp(340px, 45vh, 520px); background: #dce5e9; }
+.map-frame { position: relative; height: clamp(340px, 45vh, 520px); background: #dce5e9; }
 .leaflet-map { z-index: 1; width: 100%; height: 100%; }
+.map-empty-message { position: absolute; z-index: 2; top: 16px; left: 50%; transform: translateX(-50%); margin: 0; border: 1px solid var(--line); border-radius: 8px; background: #101820e8; padding: 10px 14px; color: var(--text); font-size: .92rem; font-weight: 700; text-align: center; }
 .leaflet-control-attribution { font-size: 11px !important; }
 
 @media (max-width: 700px) {
