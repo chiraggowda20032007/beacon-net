@@ -25,6 +25,8 @@ class MeshService {
   final _discovered = <String, String>{};
   final _connecting = <String>{};
   final _connected = <String>{};
+  final _reconnectTimers = <String, Timer>{};
+  final _reconnectAttempts = <String, int>{};
   Future<void>? _starting;
   Future<void>? _stopping;
   Timer? _retryTimer;
@@ -77,15 +79,20 @@ class MeshService {
         onEndpointFound: (id, name, _) {
           if (!_isCurrent(session)) return;
           _discovered[id] = name;
+          _reconnectAttempts.remove(id);
           unawaited(_connect(id, name, session));
         },
         onEndpointLost: (id) {
-          if (_isCurrent(session)) _discovered.remove(id);
+          if (_isCurrent(session)) {
+            _discovered.remove(id);
+            _reconnectTimers.remove(id)?.cancel();
+            _reconnectAttempts.remove(id);
+          }
         },
       );
       if (!discovering) throw StateError('Nearby discovery could not start.');
 
-      _retryTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _retryTimer = Timer.periodic(const Duration(seconds: 2), (_) {
         for (final entry in _discovered.entries) {
           unawaited(_connect(entry.key, entry.value, session));
         }
@@ -147,9 +154,15 @@ class MeshService {
             _connectionResult(id, status, session),
         onDisconnected: (id) => _disconnected(id, session),
       );
-      if (!requested && _isCurrent(session)) _connecting.remove(id);
+      if (!requested && _isCurrent(session)) {
+        _connecting.remove(id);
+        _scheduleReconnect(id, session);
+      }
     } on PlatformException {
-      if (_isCurrent(session)) _connecting.remove(id);
+      if (_isCurrent(session)) {
+        _connecting.remove(id);
+        _scheduleReconnect(id, session);
+      }
     }
   }
 
@@ -161,9 +174,15 @@ class MeshService {
         id,
         onPayLoadRecieved: (_, payload) => _receive(payload, session),
       );
-      if (!accepted && _isCurrent(session)) _connecting.remove(id);
+      if (!accepted && _isCurrent(session)) {
+        _connecting.remove(id);
+        _scheduleReconnect(id, session);
+      }
     } on PlatformException {
-      if (_isCurrent(session)) _connecting.remove(id);
+      if (_isCurrent(session)) {
+        _connecting.remove(id);
+        _scheduleReconnect(id, session);
+      }
     }
   }
 
@@ -171,7 +190,11 @@ class MeshService {
     if (!_isCurrent(session)) return;
     _connecting.remove(id);
     if (status == Status.CONNECTED && _connected.add(id)) {
+      _reconnectTimers.remove(id)?.cancel();
+      _reconnectAttempts.remove(id);
       _peerCounts.add(peerCount);
+    } else if (status != Status.CONNECTED) {
+      _scheduleReconnect(id, session);
     }
   }
 
@@ -179,6 +202,31 @@ class MeshService {
     if (!_isCurrent(session)) return;
     _connecting.remove(id);
     if (_connected.remove(id)) _peerCounts.add(peerCount);
+    _scheduleReconnect(id, session);
+  }
+
+  void _scheduleReconnect(String id, int session) {
+    if (!_isCurrent(session) ||
+        !_discovered.containsKey(id) ||
+        _connected.contains(id) ||
+        _connecting.contains(id) ||
+        _reconnectTimers.containsKey(id)) {
+      return;
+    }
+
+    final attempt = _reconnectAttempts.update(
+      id,
+      (previous) => previous + 1,
+      ifAbsent: () => 1,
+    );
+    final delayMs = min(300 * (1 << (attempt - 1)), 4000);
+    _reconnectTimers[id] = Timer(Duration(milliseconds: delayMs), () {
+      _reconnectTimers.remove(id);
+      final name = _discovered[id];
+      if (name != null && _isCurrent(session)) {
+        unawaited(_connect(id, name, session));
+      }
+    });
   }
 
   void _receive(Payload payload, int session) {
@@ -249,6 +297,11 @@ class MeshService {
   Future<void> _stopTransport() async {
     _running = false;
     _retryTimer?.cancel();
+    for (final timer in _reconnectTimers.values) {
+      timer.cancel();
+    }
+    _reconnectTimers.clear();
+    _reconnectAttempts.clear();
     _discovered.clear();
     _connecting.clear();
     if (_connected.isNotEmpty) {

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/sos_packet.dart' as mesh;
 import '../models/sos_request.dart';
 
 class FirebaseService {
@@ -22,6 +23,43 @@ class FirebaseService {
   Future<String> saveIncomingSos(Map<String, dynamic> packet) async {
     final document = _requests.doc();
     final request = SosRequest.fromPacket(packet, requestId: document.id);
+
+    await document.set(request.toFirestore());
+    return document.id;
+  }
+
+  /// Uploads a mesh SOS using its SOS ID as the stable Firestore document ID.
+  ///
+  /// SosPacket currently has no persistent patient ID, so this demo uses the
+  /// SOS ID as a per-request placeholder for the required `patientId` field.
+  /// This keeps retries idempotent without claiming to identify a person
+  /// across separate SOS requests.
+  Future<String> uploadSos(mesh.SosPacket packet) async {
+    if (packet.type != mesh.SosPacketType.sos) {
+      throw ArgumentError.value(packet.type, 'packet.type', 'must be SOS');
+    }
+    if (packet.patient.name.trim().isEmpty) {
+      throw const FormatException('SOS patient name must not be empty.');
+    }
+    if (packet.sosId.contains('/')) {
+      throw const FormatException('SOS ID must not contain a slash.');
+    }
+
+    final document = _requests.doc(packet.sosId);
+    final existing = await document.get();
+    if (existing.exists) return document.id;
+
+    final request = SosRequest.fromPacket({
+      'patientId': packet.sosId,
+      'patientName': packet.patient.name,
+      'bloodGroup': packet.patient.bloodGroup,
+      'allergies': _splitMedicalList(packet.patient.allergies),
+      'conditions': _splitMedicalList(packet.patient.conditions),
+      'emergencyContact': {'contact': packet.patient.contact},
+      'latitude': packet.location.lat,
+      'longitude': packet.location.lng,
+      'message': 'Emergency: ${packet.emergencyType.name}',
+    }, requestId: document.id);
 
     await document.set(request.toFirestore());
     return document.id;
@@ -50,6 +88,9 @@ class FirebaseService {
       return SosRequest.fromFirestore(snapshot);
     });
   }
+
+  /// Streams a request's status for the mesh gateway.
+  Stream<SosRequest?> watchStatus(String sosId) => watchSosRequest(sosId);
 
   /// Streams pending and acknowledged requests for the responder dashboard.
   Stream<List<SosRequest>> watchActiveSosRequests() {
@@ -98,3 +139,9 @@ class FirebaseService {
     await _requests.doc(requestId).update({'status': SosStatus.resolved.name});
   }
 }
+
+List<String> _splitMedicalList(String value) => value
+    .split(RegExp(r'[,;\n]'))
+    .map((item) => item.trim())
+    .where((item) => item.isNotEmpty)
+    .toList();

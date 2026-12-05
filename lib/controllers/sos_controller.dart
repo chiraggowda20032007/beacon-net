@@ -54,6 +54,14 @@ class SosController extends ChangeNotifier {
     return _mesh.broadcast(outgoing);
   }
 
+  /// Relays an SOS retained locally when a new mesh peer becomes available.
+  Future<int> relayQueuedSos(SosPacket packet) {
+    if (packet.type != SosPacketType.sos || packet.hopCount >= packet.maxHops) {
+      return Future.value(0);
+    }
+    return _mesh.broadcast(packet.copyWith(status: SosStatus.relayed));
+  }
+
   /// Starts an acknowledgement on the responder or internet gateway phone.
   Future<int> acknowledge(
     SosPacket packet, {
