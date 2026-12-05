@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'mesh_service.dart';
-import 'sos_packet.dart';
+import '../models/sos_packet.dart';
+import '../services/mesh_service.dart';
 
 /// Connects the mesh transport to UI state. The caller owns the MeshService.
 class SosController extends ChangeNotifier {
