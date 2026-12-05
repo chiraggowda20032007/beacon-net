@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="gcm_defaultSenderId" translatable="false">832377235571</string>
+    <string name="google_api_key" translatable="false">AIzaSyCKndmLJgC-eRFX6ZrfvrZwem4txxyc80c</string>
+    <string name="google_app_id" translatable="false">1:832377235571:android:22be514a21c310e2302206</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyCKndmLJgC-eRFX6ZrfvrZwem4txxyc80c</string>
+    <string name="google_storage_bucket" translatable="false">beacon-net-73dce.firebasestorage.app</string>
+    <string name="project_id" translatable="false">beacon-net-73dce</string>
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         
         <item name="android:windowBackground">@drawable/launch_background</item>

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../user_profile.dart';
 
@@ -18,36 +18,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
   late final _age = TextEditingController(
     text: widget.initialProfile?.age.toString(),
   );
+  late final _phone = TextEditingController(
+    text: widget.initialProfile?.phoneNumber,
+  );
   late final _allergies = TextEditingController(
     text: widget.initialProfile?.allergies,
   );
   late final _conditions = TextEditingController(
     text: widget.initialProfile?.conditions,
   );
-  late final _contact = TextEditingController(
-    text: widget.initialProfile?.emergencyContact,
-  );
-  late String _bloodGroup = widget.initialProfile?.bloodGroup ?? 'Unknown';
-  bool _saving = false;
+  static const _genders = [
+    'Prefer not to say',
+    'Female',
+    'Male',
+    'Non-binary',
+    'Other',
+  ];
   static const _bloodGroups = [
     'Unknown',
     'A+',
-    'A−',
+    'A-',
     'B+',
-    'B−',
+    'B-',
     'AB+',
-    'AB−',
+    'AB-',
     'O+',
-    'O−',
+    'O-',
   ];
+  late String _gender = _genders.contains(widget.initialProfile?.gender)
+      ? widget.initialProfile!.gender
+      : _genders.first;
+  late String _bloodGroup =
+      _bloodGroups.contains(widget.initialProfile?.bloodGroup)
+      ? widget.initialProfile!.bloodGroup
+      : _bloodGroups.first;
+  bool _saving = false;
 
   @override
   void dispose() {
     _name.dispose();
     _age.dispose();
+    _phone.dispose();
     _allergies.dispose();
     _conditions.dispose();
-    _contact.dispose();
     super.dispose();
   }
 
@@ -55,17 +68,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await widget.onSaved(
-        UserProfile(
-          name: _name.text.trim(),
-          age: int.parse(_age.text),
-          bloodGroup: _bloodGroup,
-          allergies: _allergies.text.trim(),
-          conditions: _conditions.text.trim(),
-          emergencyContact: _contact.text.trim(),
-        ),
+      final profile = UserProfile(
+        name: _name.text.trim(),
+        age: int.parse(_age.text),
+        gender: _gender,
+        bloodGroup: _bloodGroup,
+        allergies: _allergies.text.trim(),
+        conditions: _conditions.text.trim(),
+        phoneNumber: _phone.text.trim(),
       );
+      await widget.onSaved(profile);
       if (mounted && widget.initialProfile != null) Navigator.pop(context);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save profile: $error')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -74,6 +93,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      automaticallyImplyLeading: widget.initialProfile != null,
       title: Text(
         widget.initialProfile == null ? 'Set up your profile' : 'Edit profile',
       ),
@@ -82,33 +102,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             const Text(
-              'Help responders prepare',
+              'Patient information',
               style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
-              'Your information stays on this device until you send an SOS.',
+              'Enter this once. It is saved on this phone and included when you send an SOS.',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 22),
-            _field(
-              _name,
-              'Full name',
-              required: true,
-              icon: Icons.person_outline,
-            ),
-            const SizedBox(height: 14),
-            _field(
+            const SizedBox(height: 20),
+            _textField(_name, 'Full name', required: true),
+            const SizedBox(height: 12),
+            _textField(
               _age,
               'Age',
               required: true,
-              icon: Icons.cake_outlined,
-              keyboard: TextInputType.number,
+              keyboardType: TextInputType.number,
               validator: (value) {
                 final age = int.tryParse(value ?? '');
                 return age == null || age < 1 || age > 120
@@ -116,12 +130,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     : null;
               },
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _bloodGroup,
+              initialValue: _gender,
+              decoration: const InputDecoration(
+                labelText: 'Gender',
+                border: OutlineInputBorder(),
+              ),
+              items: _genders
+                  .map(
+                    (value) =>
+                        DropdownMenuItem(value: value, child: Text(value)),
+                  )
+                  .toList(),
+              onChanged: (value) =>
+                  setState(() => _gender = value ?? _genders.first),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _bloodGroup,
               decoration: const InputDecoration(
                 labelText: 'Blood group',
-                prefixIcon: Icon(Icons.bloodtype_outlined),
                 border: OutlineInputBorder(),
               ),
               items: _bloodGroups
@@ -133,29 +162,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onChanged: (value) =>
                   setState(() => _bloodGroup = value ?? 'Unknown'),
             ),
-            const SizedBox(height: 14),
-            _field(
-              _allergies,
-              'Allergies',
-              icon: Icons.warning_amber_outlined,
-              hint: 'For example: penicillin',
-            ),
-            const SizedBox(height: 14),
-            _field(
-              _conditions,
-              'Medical conditions',
-              icon: Icons.medical_information_outlined,
-              hint: 'For example: asthma',
-            ),
-            const SizedBox(height: 14),
-            _field(
-              _contact,
-              'Emergency contact',
+            const SizedBox(height: 12),
+            _textField(
+              _phone,
+              'Phone number',
               required: true,
-              icon: Icons.call_outlined,
-              keyboard: TextInputType.phone,
+              keyboardType: TextInputType.phone,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            _textField(_allergies, 'Allergies (optional)'),
+            const SizedBox(height: 12),
+            _textField(_conditions, 'Medical conditions (optional)'),
+            const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: _saving ? null : _save,
               icon: _saving
@@ -165,7 +183,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: Text(_saving ? 'Saving…' : 'Save profile'),
+              label: Text(_saving ? 'Saving...' : 'Save and continue'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
               ),
@@ -176,21 +194,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     ),
   );
 
-  Widget _field(
+  Widget _textField(
     TextEditingController controller,
     String label, {
     bool required = false,
-    IconData? icon,
-    TextInputType? keyboard,
-    String? hint,
+    TextInputType? keyboardType,
     String? Function(String?)? validator,
   }) => TextFormField(
     controller: controller,
-    keyboardType: keyboard,
+    keyboardType: keyboardType,
     decoration: InputDecoration(
       labelText: label,
-      hintText: hint,
-      prefixIcon: icon == null ? null : Icon(icon),
       border: const OutlineInputBorder(),
     ),
     validator:

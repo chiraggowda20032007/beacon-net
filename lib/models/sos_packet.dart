@@ -1,38 +1,51 @@
 enum SosPacketType { sos, ack }
 
-enum EmergencyType { cardiac, accident, pregnancy, other }
+enum EmergencyType { unspecified, cardiac, accident, pregnancy, other }
 
 enum SosStatus { sent, relayed, received, acknowledged, resolved }
 
 class SosPatient {
   const SosPatient({
     required this.name,
+    this.age = 0,
+    this.gender = '',
     required this.bloodGroup,
     required this.allergies,
     required this.conditions,
-    required this.contact,
-  });
+    String? phoneNumber,
+    String? contact,
+  }) : phoneNumber = phoneNumber ?? contact ?? '';
 
   final String name;
+  final int age;
+  final String gender;
   final String bloodGroup;
   final String allergies;
   final String conditions;
-  final String contact;
+  final String phoneNumber;
+
+  /// Kept as a compatibility alias for previously saved packet/UI code.
+  String get contact => phoneNumber;
 
   factory SosPatient.fromJson(Map<String, dynamic> json) => SosPatient(
     name: _read<String>(json, 'name'),
+    age: json['age'] is num ? (json['age'] as num).toInt() : 0,
+    gender: json['gender'] is String ? json['gender'] as String : '',
     bloodGroup: _read<String>(json, 'bloodGroup'),
     allergies: _read<String>(json, 'allergies'),
     conditions: _read<String>(json, 'conditions'),
-    contact: _read<String>(json, 'contact'),
+    phoneNumber:
+        json['phoneNumber'] as String? ?? json['contact'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
     'name': name,
+    'age': age,
+    'gender': gender,
     'bloodGroup': bloodGroup,
     'allergies': allergies,
     'conditions': conditions,
-    'contact': contact,
+    'phoneNumber': phoneNumber,
   };
 }
 
@@ -41,11 +54,13 @@ class SosLocation {
     required this.lat,
     required this.lng,
     required this.accuracy,
+    this.available = true,
   });
 
   final double lat;
   final double lng;
   final double accuracy;
+  final bool available;
 
   factory SosLocation.fromJson(Map<String, dynamic> json) {
     final lat = _read<num>(json, 'lat').toDouble();
@@ -59,13 +74,19 @@ class SosLocation {
         accuracy < 0) {
       throw const FormatException('Invalid SOS location');
     }
-    return SosLocation(lat: lat, lng: lng, accuracy: accuracy);
+    return SosLocation(
+      lat: lat,
+      lng: lng,
+      accuracy: accuracy,
+      available: json['available'] is bool ? json['available'] as bool : true,
+    );
   }
 
   Map<String, dynamic> toJson() => {
     'lat': lat,
     'lng': lng,
     'accuracy': accuracy,
+    'available': available,
   };
 }
 

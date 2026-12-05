@@ -52,13 +52,20 @@ class FirebaseService {
     final request = SosRequest.fromPacket({
       'patientId': packet.sosId,
       'patientName': packet.patient.name,
+      'age': packet.patient.age,
+      'gender': packet.patient.gender,
+      'phoneNumber': packet.patient.phoneNumber,
       'bloodGroup': packet.patient.bloodGroup,
       'allergies': _splitMedicalList(packet.patient.allergies),
       'conditions': _splitMedicalList(packet.patient.conditions),
       'emergencyContact': {'contact': packet.patient.contact},
       'latitude': packet.location.lat,
       'longitude': packet.location.lng,
-      'message': 'Emergency: ${packet.emergencyType.name}',
+      'locationAvailable': packet.location.available,
+      'emergencyType': packet.emergencyType.name,
+      'message': packet.emergencyType == mesh.EmergencyType.unspecified
+          ? 'Emergency type not specified'
+          : 'Emergency: ${packet.emergencyType.name}',
     }, requestId: document.id);
 
     await document.set(request.toFirestore());

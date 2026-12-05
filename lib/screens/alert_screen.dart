@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../sos_packet.dart';
+import '../models/sos_packet.dart';
+import '../services/location_service.dart';
 
 class AlertScreen extends StatelessWidget {
   const AlertScreen({super.key, required this.packet, this.isIncoming = false});
@@ -87,7 +87,11 @@ class AlertScreen extends StatelessWidget {
             const SizedBox(height: 14),
             FilledButton.icon(
               onPressed: locationKnown
-                  ? () => _openMaps(packet.location.lat, packet.location.lng)
+                  ? () => _openMaps(
+                      context,
+                      packet.location.lat,
+                      packet.location.lng,
+                    )
                   : null,
               icon: const Icon(Icons.map_outlined),
               label: const Text('Open in Maps'),
@@ -133,10 +137,18 @@ class AlertScreen extends StatelessWidget {
     ),
   );
 
-  Future<void> _openMaps(double latitude, double longitude) async {
-    final uri = Uri.parse(
-      'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
-    );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openMaps(
+    BuildContext context,
+    double latitude,
+    double longitude,
+  ) async {
+    try {
+      await LocationService().openMap(latitude, longitude);
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open a map app: $error')),
+      );
+    }
   }
 }

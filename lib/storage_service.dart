@@ -2,20 +2,27 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'sos_packet.dart';
+import 'models/sos_packet.dart';
 import 'user_profile.dart';
 
 /// Small local store for the profile and SOS history. No network is required.
 class StorageService {
-  static const _profileKey = 'medimesh.user_profile.v1';
-  static const _historyKey = 'medimesh.sos_history.v1';
+  static const _profileKey = 'beacon_net.user_profile.v2';
+  static const _legacyProfileKey = 'medimesh.user_profile.v1';
+  static const _historyKey = 'beacon_net.sos_history.v1';
 
   Future<UserProfile?> loadProfile() async {
     final preferences = await SharedPreferences.getInstance();
-    final value = preferences.getString(_profileKey);
+    final value =
+        preferences.getString(_profileKey) ??
+        preferences.getString(_legacyProfileKey);
     if (value == null) return null;
     try {
-      return UserProfile.decode(value);
+      final profile = UserProfile.decode(value);
+      if (preferences.getString(_profileKey) == null) {
+        await preferences.setString(_profileKey, profile.encode());
+      }
+      return profile;
     } on FormatException {
       return null;
     } on TypeError {
