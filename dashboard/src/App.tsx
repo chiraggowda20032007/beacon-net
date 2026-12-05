@@ -93,7 +93,7 @@ function App() {
             <p className="eyebrow">SITUATIONAL VIEW</p>
             <h2 id="map-title">Responder map</h2>
           </div>
-          <span className="map-location">Mumbai, India</span>
+          <span className="map-location">Auto-centers on active SOS locations</span>
         </div>
         <IncidentMap requests={requests} />
       </section>

@@ -7,9 +7,10 @@ export interface SosRequest {
   name: string
   emergencyType: string
   bloodGroup: string
-  lat: number
-  lng: number
-  locationAgeSeconds: number
+  lat: number | null
+  lng: number | null
+  locationAvailable: boolean
+  locationAgeSeconds: number | null
   createdAt: Date
   status: Status
 }
@@ -30,8 +31,8 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
-function numberOrZero(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+function numberOrNull(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 function dateOrEpoch(value: unknown): Date {
@@ -50,6 +51,20 @@ export function fromDoc(
   snapshot: QueryDocumentSnapshot<DocumentData>,
 ): SosRequest {
   const data = snapshot.data()
+  const latitude = numberOrNull(data[fields.latitude])
+  const longitude = numberOrNull(data[fields.longitude])
+  const hasValidCoordinates = latitude !== null
+    && longitude !== null
+    && Math.abs(latitude) <= 90
+    && Math.abs(longitude) <= 180
+  const locationAvailable = data.locationAvailable === true
+    || (
+      data.locationAvailable !== false
+      && hasValidCoordinates
+      && (latitude !== 0 || longitude !== 0)
+    )
+  const createdAt = dateOrEpoch(data[fields.createdAt])
+  const locationAgeSeconds = numberOrNull(data[fields.locationAgeSeconds])
 
   return {
     id: snapshot.id,
@@ -59,10 +74,11 @@ export function fromDoc(
       stringOr(data[fields.message], 'Emergency not specified'),
     ),
     bloodGroup: stringOr(data[fields.bloodGroup], '—'),
-    lat: numberOrZero(data[fields.latitude]),
-    lng: numberOrZero(data[fields.longitude]),
-    locationAgeSeconds: numberOrZero(data[fields.locationAgeSeconds]),
-    createdAt: dateOrEpoch(data[fields.createdAt]),
+    lat: hasValidCoordinates ? latitude : null,
+    lng: hasValidCoordinates ? longitude : null,
+    locationAvailable: locationAvailable && hasValidCoordinates,
+    locationAgeSeconds: locationAvailable ? locationAgeSeconds : null,
+    createdAt,
     status: statusOrNew(data[fields.status]),
   }
 }
