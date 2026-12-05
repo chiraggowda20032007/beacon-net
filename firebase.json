@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "beacon-net-73dce",
+          "appId": "1:832377235571:android:22be514a21c310e2302206",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "beacon-net-73dce",
+          "configurations": {
+            "android": "1:832377235571:android:22be514a21c310e2302206"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "832377235571",
+    "project_id": "beacon-net-73dce",
+    "storage_bucket": "beacon-net-73dce.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:832377235571:android:22be514a21c310e2302206",
+        "android_client_info": {
+          "package_name": "com.beaconnet.sos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCKndmLJgC-eRFX6ZrfvrZwem4txxyc80c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
