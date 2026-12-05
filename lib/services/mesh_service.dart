@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:nearby_connections/nearby_connections.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import 'sos_packet.dart';
+import '../models/sos_packet.dart';
 
 /// Use one instance for the app. The Nearby plugin shares callbacks globally.
 class MeshService {
