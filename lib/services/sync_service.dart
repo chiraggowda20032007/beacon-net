@@ -95,7 +95,11 @@ class SyncService {
       _queueRevision++;
     }
     await _persistQueue();
-    await flush();
+    // The packet is safely stored now. Upload in the background so an offline
+    // Firestore request cannot delay delivery to nearby devices.
+    unawaited(flush().catchError((Object error) {
+      debugPrint('Could not start SOS upload: $error');
+    }));
   }
 
   Future<void> flush() async {

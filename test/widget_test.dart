@@ -1,19 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sos/main.dart';
+import 'package:sos/screens/register_screen.dart';
 
 void main() {
-  testWidgets('shows Firebase initialization status and project ID', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('shows the patient registration screen', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: FirebaseStatusScreen(projectId: 'test-project-id'),
-      ),
+      MaterialApp(home: RegisterScreen(onSaved: (_) async {})),
     );
 
-    expect(find.text('beacon-net'), findsOneWidget);
-    expect(find.text('Firebase initialized'), findsOneWidget);
-    expect(find.text('Project: test-project-id'), findsOneWidget);
+    expect(find.text('Set up your profile'), findsOneWidget);
+    expect(find.text('Patient information'), findsOneWidget);
   });
 }

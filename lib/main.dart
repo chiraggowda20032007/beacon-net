@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'controllers/sos_controller.dart';
 import 'firebase_options.dart';
 import 'models/sos_packet.dart';
-import 'screens/dashboard_screen.dart';
 import 'screens/register_screen.dart';
 import 'services/gateway_sync_service.dart';
 import 'services/location_service.dart';
@@ -30,6 +29,8 @@ class BeaconNetApp extends StatefulWidget {
 }
 
 class _BeaconNetAppState extends State<BeaconNetApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _storage = StorageService();
   final _location = LocationService();
   late final MeshService _mesh;
@@ -115,7 +116,7 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
       } catch (error) {
         if (!mounted) return;
         final sendWithoutLocation = await showDialog<bool>(
-          context: context,
+          context: _navigatorKey.currentContext!,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Location unavailable'),
             content: Text(
@@ -160,10 +161,10 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
           _sendMessage =
               locationWarning ??
               (pending > 0
-                  ? 'SOS saved on this phone. Waiting for an internet connection to sync.'
+                  ? 'SOS saved on this phone and queued for internet sync.'
                   : 'SOS sent. Firestore sync complete.');
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+        _scaffoldMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
               peersReached > 0
@@ -185,7 +186,7 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
   Future<void> _editProfile() async {
     final current = _profile;
     if (current == null) return;
-    await Navigator.of(context).push<void>(
+    await _navigatorKey.currentState!.push<void>(
       MaterialPageRoute<void>(
         builder: (_) =>
             RegisterScreen(initialProfile: current, onSaved: _saveProfile),
@@ -208,6 +209,8 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Beacon-NET',
+    navigatorKey: _navigatorKey,
+    scaffoldMessengerKey: _scaffoldMessengerKey,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFB4232E)),
       scaffoldBackgroundColor: const Color(0xFFFFF9F8),
@@ -225,13 +228,6 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
       title: const Text('Beacon-NET'),
       actions: [
         IconButton(
-          tooltip: 'SOS dashboard',
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
-          ),
-          icon: const Icon(Icons.dashboard_outlined),
-        ),
-        IconButton(
           tooltip: 'Edit patient profile',
           onPressed: _editProfile,
           icon: const Icon(Icons.person_outline),
@@ -243,7 +239,6 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
         animation: _controller,
         builder: (context, _) {
           final outgoing = _controller.latestOutgoing;
-          final incoming = _controller.latestIncoming;
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 30),
             children: [
@@ -342,24 +337,6 @@ class _BeaconNetAppState extends State<BeaconNetApp> {
               if (outgoing != null) ...[
                 const SizedBox(height: 10),
                 _packetCard('Latest SOS sent', outgoing),
-              ],
-              if (incoming != null) ...[
-                const SizedBox(height: 10),
-                _packetCard('Latest SOS received', incoming),
-                const SizedBox(height: 8),
-                FilledButton.tonalIcon(
-                  onPressed: () async {
-                    final sent = await _controller.acknowledge(incoming);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Acknowledgement sent to $sent peer(s).'),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Acknowledge incoming SOS'),
-                ),
               ],
             ],
           );
