@@ -1,4 +1,4 @@
 # binary-quest
-global hackathon
+#global hackathon
 abcd
 
