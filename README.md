@@ -1,0 +1,2 @@
+# binary-quest
+global hackathon
