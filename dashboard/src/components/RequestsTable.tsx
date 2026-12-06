@@ -7,7 +7,7 @@ interface RequestsTableProps {
   requests: SosRequest[]
   loading: boolean
   error: string | null
-  writingRequestId: string | null
+  writingRequestIds: ReadonlySet<string>
   flashingRequestIds: ReadonlySet<string>
   onAcknowledge: (requestId: string) => void
   onResolve: (requestId: string) => void
@@ -36,7 +36,7 @@ function RequestsTable({
   requests,
   loading,
   error,
-  writingRequestId,
+  writingRequestIds,
   flashingRequestIds,
   onAcknowledge,
   onResolve,
@@ -77,8 +77,9 @@ function RequestsTable({
             <tr>
               <td colSpan={8}>No active SOS requests</td>
             </tr>
-          ) : sortedRequests.map((request) => (
-            <tr
+          ) : sortedRequests.map((request) => {
+            const isSaving = writingRequestIds.has(request.id)
+            return <tr
               key={request.id}
               className={flashingRequestIds.has(request.id) ? 'request-row-new' : undefined}
             >
@@ -110,23 +111,23 @@ function RequestsTable({
                   <button
                     className="action-button action-acknowledge"
                     type="button"
-                    disabled={request.status !== 'new' || writingRequestId !== null}
+                    disabled={request.status !== 'new' || isSaving}
                     onClick={() => onAcknowledge(request.id)}
                   >
-                    {writingRequestId === request.id ? 'Saving…' : 'Acknowledge'}
+                    {isSaving ? 'Saving…' : 'Acknowledge'}
                   </button>
                   <button
                     className="action-button action-resolve"
                     type="button"
-                    disabled={request.status === 'resolved' || writingRequestId !== null}
+                    disabled={request.status === 'resolved' || isSaving}
                     onClick={() => onResolve(request.id)}
                   >
-                    {writingRequestId === request.id ? 'Saving…' : 'Resolve'}
+                    {isSaving ? 'Saving…' : 'Resolve'}
                   </button>
                 </div>
               </td>
             </tr>
-          ))}
+          })}
         </tbody>
       </table>
     </div>

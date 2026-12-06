@@ -2,14 +2,14 @@ interface DashboardHeaderProps {
   activeCount: number
   soundEnabled: boolean
   soundError: string | null
-  onEnableSound: () => void
+  onToggleSound: () => void
 }
 
 function DashboardHeader({
   activeCount,
   soundEnabled,
   soundError,
-  onEnableSound,
+  onToggleSound,
 }: DashboardHeaderProps) {
   return (
     <header className="dashboard-header">
@@ -21,10 +21,10 @@ function DashboardHeader({
         <button
           className="sound-button"
           type="button"
-          onClick={() => void onEnableSound()}
-          disabled={soundEnabled}
+          onClick={() => void onToggleSound()}
+          aria-pressed={soundEnabled}
         >
-          {soundEnabled ? 'Sound enabled' : 'Enable sound'}
+          {soundEnabled ? 'Sound on' : 'Sound off'}
         </button>
         {soundError && <span className="sound-error" role="alert">{soundError}</span>}
         <div className="active-counter" aria-live="polite">

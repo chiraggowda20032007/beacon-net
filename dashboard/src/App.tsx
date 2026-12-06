@@ -9,10 +9,19 @@ import { db } from './firebase'
 
 function App() {
   const { requests, loading, error } = useSosRequests()
-  const { soundEnabled, soundError, enableSound, flashingRequestIds } = useNewRequestAlert()
+  const { soundEnabled, soundError, toggleSound, flashingRequestIds } = useNewRequestAlert()
   const activeCount = requests.filter((request) => request.status !== 'resolved').length
   const [writeError, setWriteError] = useState<string | null>(null)
-  const [writingRequestId, setWritingRequestId] = useState<string | null>(null)
+  const [writingRequestIds, setWritingRequestIds] = useState<Set<string>>(() => new Set())
+
+  function setRequestWriting(requestId: string, writing: boolean) {
+    setWritingRequestIds((current) => {
+      const next = new Set(current)
+      if (writing) next.add(requestId)
+      else next.delete(requestId)
+      return next
+    })
+  }
 
   async function acknowledgeRequest(requestId: string) {
     if (!db) {
@@ -20,7 +29,7 @@ function App() {
       return
     }
 
-    setWritingRequestId(requestId)
+    setRequestWriting(requestId, true)
     setWriteError(null)
     try {
       await updateDoc(doc(db, 'sos_requests', requestId), {
@@ -33,7 +42,7 @@ function App() {
         `Could not acknowledge request ${requestId}: ${cause instanceof Error ? cause.message : 'Unknown write error.'}`,
       )
     } finally {
-      setWritingRequestId(null)
+      setRequestWriting(requestId, false)
     }
   }
 
@@ -43,7 +52,7 @@ function App() {
       return
     }
 
-    setWritingRequestId(requestId)
+    setRequestWriting(requestId, true)
     setWriteError(null)
     try {
       await updateDoc(doc(db, 'sos_requests', requestId), {
@@ -54,7 +63,7 @@ function App() {
         `Could not resolve request ${requestId}: ${cause instanceof Error ? cause.message : 'Unknown write error.'}`,
       )
     } finally {
-      setWritingRequestId(null)
+      setRequestWriting(requestId, false)
     }
   }
 
@@ -64,7 +73,7 @@ function App() {
         activeCount={activeCount}
         soundEnabled={soundEnabled}
         soundError={soundError}
-        onEnableSound={enableSound}
+        onToggleSound={toggleSound}
       />
 
       <section className="panel requests-panel" aria-labelledby="requests-title">
@@ -80,7 +89,7 @@ function App() {
           requests={requests}
           loading={loading}
           error={error}
-          writingRequestId={writingRequestId}
+          writingRequestIds={writingRequestIds}
           flashingRequestIds={flashingRequestIds}
           onAcknowledge={acknowledgeRequest}
           onResolve={resolveRequest}

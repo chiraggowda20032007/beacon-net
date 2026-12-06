@@ -48,7 +48,13 @@ export function useNewRequestAlert() {
   const audioContext = useRef<AudioContext | null>(null)
   const flashTimers = useRef<Map<string, number>>(new Map())
 
-  const enableSound = useCallback(async () => {
+  const toggleSound = useCallback(async () => {
+    if (soundEnabled) {
+      setSoundEnabled(false)
+      setSoundError(null)
+      return
+    }
+
     try {
       const AudioContextConstructor = window.AudioContext
       if (!AudioContextConstructor) {
@@ -56,7 +62,9 @@ export function useNewRequestAlert() {
         return
       }
 
-      const context = audioContext.current ?? new AudioContextConstructor()
+      const context = audioContext.current?.state === 'closed'
+        ? new AudioContextConstructor()
+        : audioContext.current ?? new AudioContextConstructor()
       audioContext.current = context
       await context.resume()
       if (context.state !== 'running') {
@@ -68,7 +76,7 @@ export function useNewRequestAlert() {
     } catch (error) {
       setSoundError(error instanceof Error ? error.message : 'Could not enable sound.')
     }
-  }, [])
+  }, [soundEnabled])
 
   useEffect(() => {
     const unsubscribe = listenForSosRequestAdded((requestId) => {
@@ -87,7 +95,7 @@ export function useNewRequestAlert() {
       flashTimers.current.set(requestId, timer)
 
       const context = audioContext.current
-      if (context?.state === 'running') playSiren(context)
+      if (soundEnabled && context?.state === 'running') playSiren(context)
     })
 
     return () => {
@@ -100,5 +108,5 @@ export function useNewRequestAlert() {
     }
   }, [])
 
-  return { soundEnabled, soundError, enableSound, flashingRequestIds }
+  return { soundEnabled, soundError, toggleSound, flashingRequestIds }
 }
